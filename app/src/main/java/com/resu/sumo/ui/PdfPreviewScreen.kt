@@ -153,7 +153,7 @@ fun PdfPreviewScreen(
                 )
             }
 
-            // Color vs B&W Selector
+            // Color vs B&W Selector Buttons (Fully Readable Text & Live Preview!)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -163,35 +163,47 @@ fun PdfPreviewScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.Center,
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
+                    Button(
                         onClick = { useColorPdf = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (useColorPdf) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            contentColor = if (useColorPdf) Color.White else MaterialTheme.colorScheme.primary
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (useColorPdf) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            contentColor = if (useColorPdf) Color.White else MaterialTheme.colorScheme.onSurface
                         )
                     ) {
-                        Icon(Icons.Default.ColorLens, contentDescription = null)
+                        Icon(Icons.Default.ColorLens, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(LanguageManager.getString("pdf_color_mode", lang))
+                        Text(
+                            text = LanguageManager.getString("pdf_color_mode", lang),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    OutlinedButton(
+
+                    Button(
                         onClick = { useColorPdf = false },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (!useColorPdf) Color.DarkGray else Color.Transparent,
-                            contentColor = if (!useColorPdf) Color.White else Color.DarkGray
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (!useColorPdf) Color.Black else MaterialTheme.colorScheme.surface,
+                            contentColor = if (!useColorPdf) Color.White else MaterialTheme.colorScheme.onSurface
                         )
                     ) {
-                        Text(LanguageManager.getString("pdf_bw_mode", lang))
+                        Text(
+                            text = LanguageManager.getString("pdf_bw_mode", lang),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
 
-            // Actual Document Sheet Representation Card
+            // Actual Document Sheet Representation Card (Live B&W and Color Preview!)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -203,12 +215,12 @@ fun PdfPreviewScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Document Banner Header
+                    // Document Banner Header (Live Color vs Black & White Toggle!)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                color = if (useColorPdf) Color(0xFF1E3A8A) else Color.DarkGray,
+                                color = if (useColorPdf) Color(0xFF1E3A8A) else Color.Black,
                                 shape = RoundedCornerShape(4.dp)
                             )
                             .padding(12.dp)
@@ -228,9 +240,10 @@ fun PdfPreviewScreen(
                         }
                     }
 
-                    Row(
+                    // Stacked Worker Name & Period Title (Never Squeezed!)
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "${LanguageManager.getString("worker_name_label", lang)} ${activeLog.workerName}",

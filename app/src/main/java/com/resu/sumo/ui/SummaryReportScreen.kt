@@ -79,6 +79,7 @@ fun SummaryReportScreen(
 
     var showEditDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<WorkEntry?>(null) }
+    var entryToDelete by remember { mutableStateOf<WorkEntry?>(null) }
 
     // Dialog state
     var dialogLocation by remember { mutableStateOf("V Ranch") }
@@ -111,6 +112,21 @@ fun SummaryReportScreen(
             voiceLauncher.launch(intent)
         } catch (e: Exception) {
             // Speech recognizer not available
+        }
+    }
+
+    // Native System File Picker Launcher for Backup JSON Files 📂
+    val restoreJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = viewModel.restoreBackupUri(context, uri)
+            val msg = if (ok) {
+                if (lang == AppLanguage.SPANISH) "¡Datos restaurados con éxito para ${viewModel.workerName}!" else "Data restored successfully for ${viewModel.workerName}!"
+            } else {
+                if (lang == AppLanguage.SPANISH) "No se pudo leer el archivo JSON seleccionado" else "Could not read selected JSON file"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -354,7 +370,7 @@ fun SummaryReportScreen(
                             }
 
                             OutlinedButton(
-                                onClick = { viewModel.deleteEntry(entry.id) },
+                                onClick = { entryToDelete = entry },
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = MaterialTheme.colorScheme.error
                                 ),
@@ -418,12 +434,12 @@ fun SummaryReportScreen(
                             OutlinedButton(
                                 onClick = {
                                     val ok = viewModel.restoreBackup()
-                                    val msg = if (ok) {
-                                        if (lang == AppLanguage.SPANISH) "¡Datos restaurados con éxito!" else "Data restored successfully!"
+                                    if (ok) {
+                                        val msg = if (lang == AppLanguage.SPANISH) "¡Datos restaurados con éxito para ${viewModel.workerName}!" else "Data restored successfully for ${viewModel.workerName}!"
+                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                     } else {
-                                        if (lang == AppLanguage.SPANISH) "No se encontró Sumo_WorkLog_Backup.json en Descargas" else "Sumo_WorkLog_Backup.json not found in Downloads"
+                                        restoreJsonLauncher.launch(arrayOf("application/json", "*/*"))
                                     }
-                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -594,6 +610,45 @@ fun SummaryReportScreen(
                     focusManager.clearFocus()
                     showEditDialog = false
                 }) {
+                    Text(LanguageManager.getString("cancel", lang))
+                }
+            }
+        )
+    }
+
+    // Secondary "Are You Sure?" Delete Confirmation Dialog 🗑️
+    entryToDelete?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { entryToDelete = null },
+            title = {
+                Text(
+                    text = if (lang == AppLanguage.SPANISH) "¿Eliminar Registro de Trabajo?" else "Delete Work Entry?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (lang == AppLanguage.SPANISH)
+                        "¿Está seguro de que desea eliminar el registro de ${entry.dateDisplay} en ${entry.location}? Esta acción no se puede deshacer."
+                    else
+                        "Are you sure you want to delete the entry for ${entry.dateDisplay} at ${entry.location}? This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteEntry(entry.id)
+                        entryToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(LanguageManager.getString("delete_entry", lang))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { entryToDelete = null }) {
                     Text(LanguageManager.getString("cancel", lang))
                 }
             }

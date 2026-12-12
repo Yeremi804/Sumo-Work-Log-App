@@ -3,6 +3,7 @@ package com.resu.sumo.util
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -16,8 +17,8 @@ data class GitHubReleaseInfo(
 
 object GitHubUpdateChecker {
 
-    // Official GitHub API endpoint for Sumo Work Log App releases
-    private const val GITHUB_REPO_URL = "https://api.github.com/repos/Yeremi804/Sumo-Work-Log-App/releases/latest"
+    // Official GitHub API endpoint for Sumo Work Log App releases (Fetches ALL releases including pre-releases!)
+    private const val GITHUB_REPO_URL = "https://api.github.com/repos/Yeremi804/Sumo-Work-Log-App/releases"
     const val CURRENT_APP_VERSION = "1.0.0"
 
     suspend fun checkForUpdates(): GitHubReleaseInfo? {
@@ -38,23 +39,28 @@ object GitHubUpdateChecker {
                 if (code == 200) {
                     val stream = connection.inputStream
                     val jsonText = stream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(jsonText)
+                    val jsonArray = JSONArray(jsonText)
+                    if (jsonArray.length() == 0) return@withContext null
 
-                    val tagName = json.optString("tag_name", "v1.1.0").replace("v", "").trim()
+                    val json = jsonArray.getJSONObject(0) // Newest release on GitHub!
+
+                    val rawTag = json.optString("tag_name", "1.0.0")
+                    val tagName = rawTag.replace("(?i)^v".toRegex(), "").trim()
+                    val cleanVersion = tagName.replace("(?i)-.*$".toRegex(), "").trim() // Strips -alpha, -beta
                     val releaseNotes = json.optString("body", "Nuevas mejoras y correcciones")
 
-                    var downloadUrl = json.optString("html_url", "")
+                    var downloadUrl = json.optString("html_url", "https://github.com/Yeremi804/Sumo-Work-Log-App/releases")
                     val assets = json.optJSONArray("assets")
                     if (assets != null && assets.length() > 0) {
                         val firstAsset = assets.getJSONObject(0)
                         downloadUrl = firstAsset.optString("browser_download_url", downloadUrl)
                     }
 
-                    val isUpdate = isVersionHigher(tagName, CURRENT_APP_VERSION)
-                    Log.i("SumoUpdate", "Latest Tag: $tagName, Current: $CURRENT_APP_VERSION, IsUpdate: $isUpdate")
+                    val isUpdate = isVersionHigher(cleanVersion, CURRENT_APP_VERSION)
+                    Log.i("SumoUpdate", "Found Release: $rawTag (Clean: $cleanVersion), Current: $CURRENT_APP_VERSION, IsUpdate: $isUpdate")
 
                     GitHubReleaseInfo(
-                        tagName = tagName,
+                        tagName = rawTag,
                         downloadUrl = downloadUrl,
                         releaseNotes = releaseNotes,
                         isUpdateAvailable = isUpdate

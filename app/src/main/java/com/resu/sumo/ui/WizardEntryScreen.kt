@@ -59,7 +59,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.resu.sumo.Screen
@@ -274,6 +277,26 @@ fun WizardEntryScreen(
                                 keyboardActions = KeyboardActions(onDone = { keyboardController?.hide(); focusManager.clearFocus() }),
                                 modifier = Modifier.fillMaxWidth()
                             )
+
+                            Text(
+                                text = if (lang == AppLanguage.SPANISH) "Ubicaciones sugeridas:" else "Suggested locations:",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf("Casa del Patrón", "V Ranch", "Fulton / Santa Elena").forEach { loc ->
+                                    OutlinedButton(
+                                        onClick = { dialogLocation = loc },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(loc, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
                         }
                         1 -> {
                             // Step 2: Schedule with Native Android Clock TimePicker! ⏰

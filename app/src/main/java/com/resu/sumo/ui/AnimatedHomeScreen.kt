@@ -121,15 +121,18 @@ fun AnimatedHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    onClick = { viewModel.checkGitHubUpdates(manualClick = true) },
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shadowElevation = 1.dp,
-                    modifier = Modifier.clickable { viewModel.checkGitHubUpdates(manualClick = true) }
+                    modifier = Modifier.clickable {
+                        viewModel.checkGitHubUpdates(manualClick = true)
+                    }
                 ) {
                     Row(
                         modifier = Modifier
-                            .clickable { viewModel.checkGitHubUpdates(manualClick = true) }
+                            .clickable {
+                                viewModel.checkGitHubUpdates(manualClick = true)
+                            }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

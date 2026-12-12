@@ -2,6 +2,7 @@ package com.resu.sumo.ui
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -101,8 +102,20 @@ class WorkLogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun loadData() {
-        activeEntries = storage.getActiveEntries()
-        historyWeeks = storage.getHistoryWeeks()
+        var entries = storage.getActiveEntries()
+        var history = storage.getHistoryWeeks()
+
+        // If local active entries & history are empty, attempt restoring from backup JSON automatically!
+        if (entries.isEmpty() && history.isEmpty()) {
+            storage.restoreBackupFromDownloads()
+            entries = storage.getActiveEntries()
+            history = storage.getHistoryWeeks()
+        }
+
+        activeEntries = entries
+        historyWeeks = history
+        workerName = storage.getWorkerName().ifEmpty { "Oscar Navarrete" }
+        periodTitle = storage.getActivePeriod()
 
         val ts = storage.getActiveClockInTimestamp()
         val loc = storage.getActiveClockInLocation()
@@ -240,7 +253,9 @@ class WorkLogViewModel(application: Application) : AndroidViewModel(application)
         val fixedEntry = entry.copy(timestamp = updatedTimestamp)
 
         val current = activeEntries.toMutableList()
-        val index = current.indexOfFirst { it.id == fixedEntry.id }
+        val index = current.indexOfFirst {
+            it.id == fixedEntry.id || (it.dateDisplay.isNotEmpty() && it.dateDisplay == fixedEntry.dateDisplay)
+        }
         if (index >= 0) {
             current[index] = fixedEntry
         } else {
@@ -266,9 +281,37 @@ class WorkLogViewModel(application: Application) : AndroidViewModel(application)
     fun restoreBackup(): Boolean {
         val success = storage.restoreBackupFromDownloads()
         if (success) {
-            loadData()
+            activeEntries = storage.getActiveEntries()
+            historyWeeks = storage.getHistoryWeeks()
+            workerName = storage.getWorkerName().ifEmpty { "Trabajador" }
+            val period = storage.getActivePeriod()
+            if (period.isNotEmpty()) periodTitle = period
+            updateDynamicPeriodTitle()
         }
         return success
+    }
+
+    fun restoreBackupUri(context: Context, uri: Uri): Boolean {
+        val success = storage.restoreBackupFromUri(context, uri)
+        if (success) {
+            activeEntries = storage.getActiveEntries()
+            historyWeeks = storage.getHistoryWeeks()
+            workerName = storage.getWorkerName().ifEmpty { "Trabajador" }
+            val period = storage.getActivePeriod()
+            if (period.isNotEmpty()) periodTitle = period
+            updateDynamicPeriodTitle()
+        }
+        return success
+    }
+
+    fun simulateShiftNotification(hours: Int = 4) {
+        val loc = if (clockInLocation.isNotEmpty()) clockInLocation else "Casa del Patrón"
+        ShiftNotificationManager.showShiftReminderNotification(
+            context = getApplication(),
+            hoursElapsed = hours,
+            location = loc,
+            lang = currentLanguage
+        )
     }
 
     fun saveCurrentWeekToDatabase() {
